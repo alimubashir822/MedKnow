@@ -1,0 +1,227 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+  MEDICAL_DIRECTOR
+}
+
+enum DocStatus {
+  PENDING
+  INDEXED
+  FAILED
+}
+
+enum ArticleStatus {
+  DRAFT
+  AWAITING_APPROVAL
+  PUBLISHED
+}
+
+enum ConvStatus {
+  ACTIVE
+  ESCALATED
+  RESOLVED
+}
+
+model Organization {
+  id             String   @id @default(uuid())
+  name           String
+  logo           String?
+  primaryColor   String   @default("#3b82f6")
+  secondaryColor String   @default("#0d9488")
+  welcomeMessage String   @default("Hello! How can I help you today?")
+  domain         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  users             User[]
+  doctors           Doctor[]
+  services          Service[]
+  faqs              FAQ[]
+  procedures        Procedure[]
+  insurancePlans    InsurancePlan[]
+  documents         Document[]
+  knowledgeArticles KnowledgeArticle[]
+  conversations     Conversation[]
+  auditLogs         AuditLog[]
+  analyticsLogs     AnalyticsLog[]
+}
+
+model User {
+  id             String   @id @default(uuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  role           UserRole @default(STAFF)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Doctor {
+  id                String   @id @default(uuid())
+  name              String
+  bio               String
+  specialties       String
+  languages         String
+  acceptedInsurance String
+  availability      String
+  protocols         String?
+  preferences       String?
+  postOpAdvice      String?
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Service {
+  id             String   @id @default(uuid())
+  name           String
+  description    String
+  benefits       String
+  recoveryInfo   String
+  costRange      String
+  insuranceNotes String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model FAQ {
+  id             String   @id @default(uuid())
+  question       String
+  answer         String
+  category       String
+  tag            String?
+  approved       Boolean  @default(false)
+  approvedBy     String?
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Procedure {
+  id             String   @id @default(uuid())
+  name           String
+  description    String
+  preparation    String
+  recovery       String
+  risks          String
+  aftercare      String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model InsurancePlan {
+  id             String   @id @default(uuid())
+  provider       String
+  planName       String
+  coPayDetails   String
+  notes          String?
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Document {
+  id             String   @id @default(uuid())
+  name           String
+  type           String
+  filePathOrUrl  String
+  contentText    String
+  status         DocStatus @default(PENDING)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model KnowledgeArticle {
+  id             String   @id @default(uuid())
+  title          String
+  content        String
+  status         ArticleStatus @default(DRAFT)
+  approvedBy     String?
+  author         String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Conversation {
+  id             String   @id @default(uuid())
+  patientName    String
+  platform       String   @default("WEB")
+  status         ConvStatus @default(ACTIVE)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  messages       Message[]
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  confidenceScore Float?
+  citations      String?
+  createdAt      DateTime @default(now())
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  action         String
+  details        String
+  userEmail      String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+}
+
+model AnalyticsLog {
+  id             String   @id @default(uuid())
+  eventType      String
+  eventData      String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+}
+
+model SimulationLog {
+  id              String   @id @default(uuid())
+  persona         String
+  staffResponse   String
+  empathyScore    Int
+  accuracyScore   Int
+  complianceScore Int
+  feedback        String
+  createdAt       DateTime @default(now())
+}
+
+model CompetitorIntel {
+  id                 String   @id @default(uuid())
+  name               String
+  missingServices    String
+  missingFaqs        String
+  seoRecommendations String
+  createdAt          DateTime @default(now())
+}
